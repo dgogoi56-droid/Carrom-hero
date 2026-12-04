@@ -1,0 +1,302 @@
+{
+  "entities": {
+    "User": {
+      "title": "User Profile",
+      "description": "User profile with role-based access for players, organisers, referees, clubs, and superadmins.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128 },
+        "email": { "type": "string", "maxLength": 128 },
+        "displayName": { "type": "string", "maxLength": 120 },
+        "photoURL": { "type": "string", "maxLength": 512 },
+        "role": { "type": "string", "enum": ["player", "organiser", "referee", "club", "superadmin"] },
+        "phone": { "type": "string", "maxLength": 30 },
+        "city": { "type": "string", "maxLength": 80 },
+        "district": { "type": "string", "maxLength": 80 },
+        "state": { "type": "string", "maxLength": 80 },
+        "club": { "type": "string", "maxLength": 120 },
+        "association": { "type": "string", "maxLength": 120 },
+        "isVerified": { "type": "boolean" },
+        "feePerDay": { "type": "number" },
+        "umpireGrade": { "type": "string", "maxLength": 100 },
+        "umpireBio": { "type": "string", "maxLength": 500 },
+        "isAvailable": { "type": "boolean" },
+        "availableFrom": { "type": "string", "maxLength": 64 },
+        "availableUntil": { "type": "string", "maxLength": 64 },
+        "availableTimeSlot": { "type": "string", "maxLength": 120 },
+        "availabilityNote": { "type": "string", "maxLength": 200 },
+        "availabilityVenue": { "type": "string", "maxLength": 120 },
+        "availabilityGamePreference": { "type": "string", "enum": ["Singles", "Doubles", "Any"] },
+        "availabilityUpdatedAt": { "type": "string", "format": "date-time" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "displayName", "role"]
+    },
+    "Tournament": {
+      "title": "Tournament",
+      "description": "Carrom tournament configuration, venue, rulebook, and status.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "maxLength": 160 },
+        "description": { "type": "string", "maxLength": 2000 },
+        "posterUrl": { "type": "string", "maxLength": 512 },
+        "venue": { "type": "string", "maxLength": 200 },
+        "city": { "type": "string", "maxLength": 80 },
+        "state": { "type": "string", "maxLength": 80 },
+        "startDate": { "type": "string", "maxLength": 40 },
+        "endDate": { "type": "string", "maxLength": 40 },
+        "registrationDeadline": { "type": "string", "maxLength": 40 },
+        "organiserId": { "type": "string", "maxLength": 128 },
+        "organiserName": { "type": "string", "maxLength": 120 },
+        "contactPhone": { "type": "string", "maxLength": 30 },
+        "entryFee": { "type": "number" },
+        "prizePool": { "type": "number" },
+        "maxCapacity": { "type": "number" },
+        "categories": { "type": "array", "description": "Selected tournament categories" },
+        "format": { "type": "string", "enum": ["single_elimination", "double_elimination", "round_robin", "league", "group_knockout"] },
+        "rulebookVersion": { "type": "string", "maxLength": 60 },
+        "classification": { "type": "string", "enum": ["official_sanctioned", "rules_based", "recreational"] },
+        "status": { "type": "string", "enum": ["upcoming", "ongoing", "completed", "cancelled"] },
+        "cancellationReason": { "type": "string", "maxLength": 300 },
+        "cancelledAt": { "type": "string", "format": "date-time" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "organiserId", "status", "format", "rulebookVersion"]
+    },
+    "Registration": {
+      "title": "Tournament Registration",
+      "description": "Player or team registration for a tournament category.",
+      "type": "object",
+      "properties": {
+        "tournamentId": { "type": "string", "maxLength": 128 },
+        "playerId": { "type": "string", "maxLength": 128 },
+        "playerName": { "type": "string", "maxLength": 120 },
+        "playerPhoto": { "type": "string", "maxLength": 512 },
+        "category": { "type": "string", "maxLength": 80 },
+        "partnerName": { "type": "string", "maxLength": 120 },
+        "status": { "type": "string", "enum": ["pending", "approved", "rejected"] },
+        "paymentStatus": { "type": "string", "enum": ["pending", "completed"] },
+        "paymentRef": { "type": "string", "maxLength": 120 },
+        "checkedIn": { "type": "boolean" },
+        "checkedInAt": { "type": "string", "maxLength": 64 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["tournamentId", "playerId", "playerName", "category", "status"]
+    },
+    "Match": {
+      "title": "Carrom Match",
+      "description": "Carrom match between two players or pairs with real-time scoring.",
+      "type": "object",
+      "properties": {
+        "tournamentId": { "type": "string", "maxLength": 128 },
+        "category": { "type": "string", "maxLength": 80 },
+        "roundName": { "type": "string", "maxLength": 80 },
+        "roundIndex": { "type": "number" },
+        "matchNumber": { "type": "number" },
+        "boardNumber": { "type": "number" },
+        "playerAId": { "type": "string", "maxLength": 128 },
+        "playerAName": { "type": "string", "maxLength": 120 },
+        "playerAPhoto": { "type": "string", "maxLength": 512 },
+        "playerBId": { "type": "string", "maxLength": 128 },
+        "playerBName": { "type": "string", "maxLength": 120 },
+        "playerBPhoto": { "type": "string", "maxLength": 512 },
+        "refereeId": { "type": "string", "maxLength": 128 },
+        "refereeName": { "type": "string", "maxLength": 120 },
+        "status": { "type": "string", "enum": ["scheduled", "live", "completed", "disputed"] },
+        "scoreA": { "type": "number" },
+        "scoreB": { "type": "number" },
+        "boardsWonA": { "type": "number" },
+        "boardsWonB": { "type": "number" },
+        "winnerId": { "type": "string", "maxLength": 128 },
+        "currentBoard": { "type": "number" },
+        "maxBoards": { "type": "number" },
+        "targetPoints": { "type": "number" },
+        "rulebookId": { "type": "string", "maxLength": 80 },
+        "refereeNotes": { "type": "string", "maxLength": 1000 },
+        "isWalkover": { "type": "boolean" },
+        "walkoverReason": { "type": "string", "maxLength": 300 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["tournamentId", "playerAId", "playerBId", "status", "scoreA", "scoreB"]
+    },
+    "BoardEvent": {
+      "title": "Match Board State",
+      "description": "Board by board carrom scoring events including Queen, Cover, fouls, dues and carrommen counts.",
+      "type": "object",
+      "properties": {
+        "matchId": { "type": "string", "maxLength": 128 },
+        "boardNumber": { "type": "number" },
+        "breakPlayerId": { "type": "string", "maxLength": 128 },
+        "currentTurnPlayerId": { "type": "string", "maxLength": 128 },
+        "whiteRemaining": { "type": "number" },
+        "blackRemaining": { "type": "number" },
+        "queenPocketed": { "type": "boolean" },
+        "queenCovered": { "type": "boolean" },
+        "queenClaimedBy": { "type": "string", "maxLength": 128 },
+        "duesA": { "type": "number" },
+        "duesB": { "type": "number" },
+        "foulsA": { "type": "number" },
+        "foulsB": { "type": "number" },
+        "boardWinnerId": { "type": "string", "maxLength": 128 },
+        "pointsAwarded": { "type": "number" },
+        "status": { "type": "string", "enum": ["in_progress", "completed"] },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["matchId", "boardNumber", "status"]
+    },
+    "Rulebook": {
+      "title": "Rulebook",
+      "description": "ICF Laws of Carrom and AICF sanctioned tournament regulation sets.",
+      "type": "object",
+      "properties": {
+        "code": { "type": "string", "maxLength": 60 },
+        "title": { "type": "string", "maxLength": 160 },
+        "version": { "type": "string", "maxLength": 40 },
+        "organization": { "type": "string", "maxLength": 100 },
+        "classification": { "type": "string", "enum": ["official_sanctioned", "rules_based", "recreational"] },
+        "isOfficial": { "type": "boolean" },
+        "summary": { "type": "string", "maxLength": 4000 }
+      },
+      "required": ["code", "title", "version", "classification"]
+    },
+    "Ranking": {
+      "title": "Player Ranking Record",
+      "description": "Player ranking points and tournament performance record.",
+      "type": "object",
+      "properties": {
+        "playerId": { "type": "string", "maxLength": 128 },
+        "playerName": { "type": "string", "maxLength": 120 },
+        "playerPhoto": { "type": "string", "maxLength": 512 },
+        "state": { "type": "string", "maxLength": 80 },
+        "district": { "type": "string", "maxLength": 80 },
+        "points": { "type": "number" },
+        "tournamentsPlayed": { "type": "number" },
+        "matchesWon": { "type": "number" },
+        "matchesLost": { "type": "number" },
+        "titlesWon": { "type": "number" },
+        "tier": { "type": "string", "enum": ["national", "state", "district", "local"] },
+        "rank": { "type": "number" },
+        "isVerified": { "type": "boolean" }
+      },
+      "required": ["playerId", "playerName", "points", "tier", "rank"]
+    },
+    "Dispute": {
+      "title": "Match Dispute and Incident Report",
+      "description": "Incident or score dispute logged by referee or player.",
+      "type": "object",
+      "properties": {
+        "matchId": { "type": "string", "maxLength": 128 },
+        "tournamentId": { "type": "string", "maxLength": 128 },
+        "reportedBy": { "type": "string", "maxLength": 128 },
+        "reportedByName": { "type": "string", "maxLength": 120 },
+        "category": { "type": "string", "maxLength": 60 },
+        "description": { "type": "string", "maxLength": 1500 },
+        "status": { "type": "string", "enum": ["pending", "resolved", "dismissed"] },
+        "resolution": { "type": "string", "maxLength": 1000 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["matchId", "tournamentId", "reportedBy", "description", "status"]
+    },
+    "Notification": {
+      "title": "User Notification",
+      "description": "Match alerts, tournament updates and system notifications.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "maxLength": 128 },
+        "title": { "type": "string", "maxLength": 140 },
+        "message": { "type": "string", "maxLength": 500 },
+        "type": { "type": "string", "maxLength": 60 },
+        "link": { "type": "string", "maxLength": 200 },
+        "isRead": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "title", "message", "isRead"]
+    },
+    "UmpireProfile": {
+      "title": "Public Umpire Profile",
+      "description": "Certified carrom umpire public credentials, daily officiating fee, and availability.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "displayName": { "type": "string", "maxLength": 120 },
+        "grade": { "type": "string", "maxLength": 100 },
+        "licenseNumber": { "type": "string", "maxLength": 80 },
+        "city": { "type": "string", "maxLength": 80 },
+        "state": { "type": "string", "maxLength": 80 },
+        "feePerDay": { "type": "number" },
+        "matchesOfficiated": { "type": "number" },
+        "isAvailable": { "type": "boolean" },
+        "bio": { "type": "string", "maxLength": 500 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "displayName", "grade", "feePerDay", "isAvailable"]
+    },
+    "UmpireReview": {
+      "title": "Umpire Review",
+      "description": "Player or organiser rating and written feedback for an officiating umpire.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "umpireId": { "type": "string", "maxLength": 128 },
+        "umpireName": { "type": "string", "maxLength": 120 },
+        "reviewerId": { "type": "string", "maxLength": 128 },
+        "reviewerName": { "type": "string", "maxLength": 120 },
+        "reviewerRole": { "type": "string", "enum": ["player", "organiser", "referee", "club", "superadmin"] },
+        "tournamentName": { "type": "string", "maxLength": 200 },
+        "rating": { "type": "number" },
+        "ruleAccuracy": { "type": "number" },
+        "fairness": { "type": "number" },
+        "punctuality": { "type": "number" },
+        "comment": { "type": "string", "maxLength": 1000 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "umpireId", "reviewerId", "reviewerName", "rating", "comment"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": "User",
+      "description": "User profiles with role and sports details."
+    },
+    "/tournaments/{tournamentId}": {
+      "schema": "Tournament",
+      "description": "Tournament profiles, configurations, and bracket state."
+    },
+    "/tournaments/{tournamentId}/registrations/{registrationId}": {
+      "schema": "Registration",
+      "description": "Registrations submitted for a tournament."
+    },
+    "/matches/{matchId}": {
+      "schema": "Match",
+      "description": "Live and completed carrom match records."
+    },
+    "/matches/{matchId}/boards/{boardId}": {
+      "schema": "BoardEvent",
+      "description": "Board-level scoring states and queen events."
+    },
+    "/rulebooks/{rulebookId}": {
+      "schema": "Rulebook",
+      "description": "ICF and AICF rulesets and regulatory editions."
+    },
+    "/rankings/{rankingId}": {
+      "schema": "Ranking",
+      "description": "Official and regional player ranking leaderboards."
+    },
+    "/disputes/{disputeId}": {
+      "schema": "Dispute",
+      "description": "Referee and player match incident reports."
+    },
+    "/notifications/{notificationId}": {
+      "schema": "Notification",
+      "description": "System and match updates directed to users."
+    },
+    "/umpireProfiles/{umpireId}": {
+      "schema": "UmpireProfile",
+      "description": "Public directory of certified carrom umpires and their per-day officiating fees."
+    },
+    "/umpireReviews/{reviewId}": {
+      "schema": "UmpireReview",
+      "description": "Verified player and organiser reviews for carrom umpires."
+    }
+  }
+}

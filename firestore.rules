@@ -1,0 +1,413 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isValidId(id) {
+      return id is string && id.size() > 0 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        (request.auth.token.email == 'dgogoi56@gmail.com' && request.auth.token.email_verified == true) ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid)) ||
+        (exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
+         get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'superadmin')
+      );
+    }
+
+    function isOrganiser() {
+      return isSignedIn() &&
+        exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'organiser';
+    }
+
+    function isOrganiserOrAdmin() {
+      return isAdmin() || isOrganiser();
+    }
+
+    function isValidUser(data) {
+      return data.keys().hasAll(['uid', 'email', 'displayName', 'role', 'createdAt']) &&
+        data.keys().hasOnly([
+          'uid', 'email', 'displayName', 'photoURL', 'role', 'phone',
+          'city', 'district', 'state', 'club', 'association', 'isVerified',
+          'licenseNumber', 'feePerDay', 'umpireGrade', 'umpireBio',
+          'createdAt', 'stats', 'followedPlayers',
+          'isAvailable', 'availableFrom', 'availableUntil', 'availableTimeSlot',
+          'availabilityNote', 'availabilityVenue', 'availabilityGamePreference',
+          'availabilityUpdatedAt'
+        ]) &&
+        data.uid is string && data.uid.size() > 0 && data.uid.size() <= 128 &&
+        data.email is string && data.email.size() <= 160 &&
+        data.displayName is string && data.displayName.size() > 0 && data.displayName.size() <= 120 &&
+        data.role in ['player', 'organiser', 'referee', 'club', 'superadmin'] &&
+        data.createdAt is string && data.createdAt.size() <= 64 &&
+        (!('photoURL' in data) || (data.photoURL is string && data.photoURL.size() <= 512)) &&
+        (!('phone' in data) || (data.phone is string && data.phone.size() <= 40)) &&
+        (!('city' in data) || (data.city is string && data.city.size() <= 80)) &&
+        (!('district' in data) || (data.district is string && data.district.size() <= 80)) &&
+        (!('state' in data) || (data.state is string && data.state.size() <= 80)) &&
+        (!('club' in data) || (data.club is string && data.club.size() <= 160)) &&
+        (!('association' in data) || (data.association is string && data.association.size() <= 160)) &&
+        (!('isVerified' in data) || data.isVerified is bool) &&
+        (!('licenseNumber' in data) || (data.licenseNumber is string && data.licenseNumber.size() <= 80)) &&
+        (!('feePerDay' in data) || (data.feePerDay is number && data.feePerDay >= 0 && data.feePerDay <= 100000)) &&
+        (!('umpireGrade' in data) || (data.umpireGrade is string && data.umpireGrade.size() <= 100)) &&
+        (!('umpireBio' in data) || (data.umpireBio is string && data.umpireBio.size() <= 500)) &&
+        (!('isAvailable' in data) || data.isAvailable is bool) &&
+        (!('availableFrom' in data) || (data.availableFrom is string && data.availableFrom.size() <= 64)) &&
+        (!('availableUntil' in data) || (data.availableUntil is string && data.availableUntil.size() <= 64)) &&
+        (!('availableTimeSlot' in data) || (data.availableTimeSlot is string && data.availableTimeSlot.size() <= 120)) &&
+        (!('availabilityNote' in data) || (data.availabilityNote is string && data.availabilityNote.size() <= 200)) &&
+        (!('availabilityVenue' in data) || (data.availabilityVenue is string && data.availabilityVenue.size() <= 120)) &&
+        (!('availabilityGamePreference' in data) || data.availabilityGamePreference in ['Singles', 'Doubles', 'Any']) &&
+        (!('availabilityUpdatedAt' in data) || (data.availabilityUpdatedAt is string && data.availabilityUpdatedAt.size() <= 64)) &&
+        (!('followedPlayers' in data) || (data.followedPlayers is list && data.followedPlayers.size() <= 200));
+    }
+
+    function isValidTournament(data) {
+      return data.keys().hasAll(['id', 'name', 'organiserId', 'status', 'format', 'rulebookVersion', 'classification']) &&
+        data.keys().hasOnly([
+          'id', 'name', 'description', 'posterUrl', 'venue', 'city', 'state',
+          'startDate', 'endDate', 'registrationDeadline', 'organiserId', 'organiserName',
+          'contactPhone', 'entryFee', 'prizePool', 'prizeBreakdown', 'maxCapacity',
+          'registeredCount', 'categories', 'format', 'rulebookVersion', 'classification',
+          'status', 'cancellationReason', 'cancelledAt', 'winnerId', 'winnerName', 'createdAt'
+        ]) &&
+        data.id is string && data.id.size() > 0 && data.id.size() <= 128 &&
+        data.name is string && data.name.size() > 0 && data.name.size() <= 200 &&
+        (!('description' in data) || (data.description is string && data.description.size() <= 2000)) &&
+        (!('posterUrl' in data) || (data.posterUrl is string && data.posterUrl.size() <= 512)) &&
+        (!('venue' in data) || (data.venue is string && data.venue.size() <= 200)) &&
+        (!('city' in data) || (data.city is string && data.city.size() <= 80)) &&
+        (!('state' in data) || (data.state is string && data.state.size() <= 80)) &&
+        data.organiserId is string && data.organiserId.size() > 0 && data.organiserId.size() <= 128 &&
+        (!('organiserName' in data) || (data.organiserName is string && data.organiserName.size() <= 120)) &&
+        (!('contactPhone' in data) || (data.contactPhone is string && data.contactPhone.size() <= 40)) &&
+        (!('entryFee' in data) || (data.entryFee is number && data.entryFee >= 0)) &&
+        (!('prizePool' in data) || (data.prizePool is number && data.prizePool >= 0)) &&
+        (!('maxCapacity' in data) || (data.maxCapacity is number && data.maxCapacity > 0)) &&
+        (!('registeredCount' in data) || (data.registeredCount is number && data.registeredCount >= 0)) &&
+        (!('categories' in data) || (data.categories is list && data.categories.size() > 0 && data.categories.size() <= 15)) &&
+        data.format in ['single_elimination', 'double_elimination', 'round_robin', 'league', 'group_knockout'] &&
+        data.rulebookVersion is string && data.rulebookVersion.size() <= 80 &&
+        data.classification in ['official_sanctioned', 'rules_based', 'recreational'] &&
+        data.status in ['upcoming', 'ongoing', 'completed', 'cancelled'] &&
+        (!('cancellationReason' in data) || (data.cancellationReason is string && data.cancellationReason.size() <= 300)) &&
+        (!('cancelledAt' in data) || (data.cancelledAt is string && data.cancelledAt.size() <= 64));
+    }
+
+    function isValidRegistration(data) {
+      return data.keys().hasAll(['id', 'tournamentId', 'playerId', 'playerName', 'category', 'status']) &&
+        data.keys().hasOnly([
+          'id', 'tournamentId', 'tournamentName', 'playerId', 'playerName',
+          'playerPhoto', 'playerState', 'category', 'partnerName', 'status',
+          'paymentStatus', 'paymentRef', 'checkedIn', 'checkedInAt', 'createdAt'
+        ]) &&
+        data.id is string && data.id.size() > 0 && data.id.size() <= 128 &&
+        data.tournamentId is string && data.tournamentId.size() > 0 && data.tournamentId.size() <= 128 &&
+        data.playerId is string && data.playerId.size() > 0 && data.playerId.size() <= 128 &&
+        data.playerName is string && data.playerName.size() > 0 && data.playerName.size() <= 120 &&
+        data.category is string && data.category.size() > 0 && data.category.size() <= 80 &&
+        data.status in ['pending', 'approved', 'rejected'] &&
+        (!('paymentStatus' in data) || data.paymentStatus in ['pending', 'completed']) &&
+        (!('paymentRef' in data) || (data.paymentRef is string && data.paymentRef.size() <= 120)) &&
+        (!('partnerName' in data) || (data.partnerName is string && data.partnerName.size() <= 120)) &&
+        (!('checkedIn' in data) || data.checkedIn is bool) &&
+        (!('checkedInAt' in data) || (data.checkedInAt is string && data.checkedInAt.size() <= 64));
+    }
+
+    function isValidMatch(data) {
+      return data.keys().hasAll(['id', 'tournamentId', 'playerAId', 'playerBId', 'status', 'scoreA', 'scoreB']) &&
+        data.keys().hasOnly([
+          'id', 'tournamentId', 'tournamentName', 'category', 'roundName', 'roundIndex',
+          'matchNumber', 'boardNumber', 'playerAId', 'playerAName', 'playerAPhoto', 'playerAClub',
+          'playerBId', 'playerBName', 'playerBPhoto', 'playerBClub', 'refereeId', 'refereeName',
+          'status', 'scoreA', 'scoreB', 'boardsWonA', 'boardsWonB', 'winnerId', 'winnerName',
+          'currentBoard', 'maxBoards', 'targetPoints', 'rulebookId', 'refereeNotes',
+          'isWalkover', 'walkoverReason',
+          'scheduledTime', 'completedAt', 'createdAt', 'currentBreak'
+        ]) &&
+        data.id is string && data.id.size() > 0 && data.id.size() <= 128 &&
+        data.tournamentId is string && data.tournamentId.size() > 0 && data.tournamentId.size() <= 128 &&
+        data.playerAId is string && data.playerAId.size() <= 128 &&
+        data.playerBId is string && data.playerBId.size() <= 128 &&
+        data.status in ['scheduled', 'live', 'completed', 'disputed'] &&
+        data.scoreA is number && data.scoreA >= 0 &&
+        data.scoreB is number && data.scoreB >= 0 &&
+        (!('refereeNotes' in data) || (data.refereeNotes is string && data.refereeNotes.size() <= 1000)) &&
+        (!('isWalkover' in data) || data.isWalkover is bool) &&
+        (!('walkoverReason' in data) || (data.walkoverReason is string && data.walkoverReason.size() <= 300));
+    }
+
+    function isValidDispute(data) {
+      return data.keys().hasAll(['id', 'matchId', 'tournamentId', 'reportedBy', 'description', 'status']) &&
+        data.keys().hasOnly([
+          'id', 'matchId', 'tournamentId', 'tournamentName', 'reportedBy',
+          'reportedByName', 'category', 'description', 'status', 'resolution', 'createdAt'
+        ]) &&
+        data.id is string && data.id.size() > 0 && data.id.size() <= 128 &&
+        data.matchId is string && data.matchId.size() <= 128 &&
+        data.tournamentId is string && data.tournamentId.size() <= 128 &&
+        data.reportedBy is string && data.reportedBy.size() <= 128 &&
+        data.description is string && data.description.size() > 0 && data.description.size() <= 1500 &&
+        data.status in ['pending', 'resolved', 'dismissed'] &&
+        (!('resolution' in data) || (data.resolution is string && data.resolution.size() <= 1000));
+    }
+
+    function isValidNotification(data) {
+      return data.keys().hasAll(['id', 'userId', 'title', 'message', 'isRead']) &&
+        data.keys().hasOnly(['id', 'userId', 'title', 'message', 'type', 'link', 'isRead', 'createdAt']) &&
+        data.id is string && data.id.size() > 0 && data.id.size() <= 128 &&
+        data.userId is string && data.userId.size() > 0 && data.userId.size() <= 128 &&
+        data.title is string && data.title.size() > 0 && data.title.size() <= 140 &&
+        data.message is string && data.message.size() > 0 && data.message.size() <= 500 &&
+        (!('type' in data) || data.type in ['match', 'tournament', 'system', 'registration']) &&
+        (!('link' in data) || (data.link is string && data.link.size() <= 200)) &&
+        (!('createdAt' in data) || (data.createdAt is string && data.createdAt.size() <= 64)) &&
+        data.isRead is bool;
+    }
+
+    function isValidUmpireProfile(data) {
+      return data.keys().hasAll(['id', 'displayName', 'grade', 'feePerDay', 'isAvailable']) &&
+        data.keys().hasOnly([
+          'id', 'displayName', 'grade', 'licenseNumber', 'city', 'state',
+          'feePerDay', 'matchesOfficiated', 'isAvailable', 'bio', 'updatedAt'
+        ]) &&
+        data.id is string && data.id.size() > 0 && data.id.size() <= 128 &&
+        data.displayName is string && data.displayName.size() > 0 && data.displayName.size() <= 120 &&
+        data.grade is string && data.grade.size() > 0 && data.grade.size() <= 100 &&
+        (!('licenseNumber' in data) || (data.licenseNumber is string && data.licenseNumber.size() <= 80)) &&
+        (!('city' in data) || (data.city is string && data.city.size() <= 80)) &&
+        (!('state' in data) || (data.state is string && data.state.size() <= 80)) &&
+        data.feePerDay is number && data.feePerDay >= 0 && data.feePerDay <= 100000 &&
+        (!('matchesOfficiated' in data) || (data.matchesOfficiated is number && data.matchesOfficiated >= 0)) &&
+        data.isAvailable is bool &&
+        (!('bio' in data) || (data.bio is string && data.bio.size() <= 500)) &&
+        (!('updatedAt' in data) || (data.updatedAt is string && data.updatedAt.size() <= 64));
+    }
+
+    function isValidUmpireReview(data) {
+      return data.keys().hasAll(['id', 'umpireId', 'reviewerId', 'reviewerName', 'rating', 'comment']) &&
+        data.keys().hasOnly([
+          'id', 'umpireId', 'umpireName', 'reviewerId', 'reviewerName', 'reviewerRole',
+          'tournamentName', 'rating', 'ruleAccuracy', 'fairness', 'punctuality',
+          'comment', 'createdAt'
+        ]) &&
+        data.id is string && data.id.size() > 0 && data.id.size() <= 128 &&
+        data.umpireId is string && data.umpireId.size() > 0 && data.umpireId.size() <= 128 &&
+        (!('umpireName' in data) || (data.umpireName is string && data.umpireName.size() <= 120)) &&
+        data.reviewerId is string && data.reviewerId.size() > 0 && data.reviewerId.size() <= 128 &&
+        data.reviewerName is string && data.reviewerName.size() > 0 && data.reviewerName.size() <= 120 &&
+        (!('reviewerRole' in data) || data.reviewerRole in ['player', 'organiser', 'referee', 'club', 'superadmin']) &&
+        (!('tournamentName' in data) || (data.tournamentName is string && data.tournamentName.size() <= 200)) &&
+        data.rating is number && data.rating >= 1 && data.rating <= 5 &&
+        (!('ruleAccuracy' in data) || (data.ruleAccuracy is number && data.ruleAccuracy >= 1 && data.ruleAccuracy <= 5)) &&
+        (!('fairness' in data) || (data.fairness is number && data.fairness >= 1 && data.fairness <= 5)) &&
+        (!('punctuality' in data) || (data.punctuality is number && data.punctuality >= 1 && data.punctuality <= 5)) &&
+        data.comment is string && data.comment.size() > 0 && data.comment.size() <= 1000 &&
+        (!('createdAt' in data) || (data.createdAt is string && data.createdAt.size() <= 64));
+    }
+
+    // Default deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Admins collection
+    match /admins/{adminId} {
+      allow get: if isSignedIn() && (request.auth.uid == adminId || isAdmin());
+      allow list: if isAdmin();
+      allow write: if isAdmin();
+    }
+
+    // Users (PII protected: owner or admin only)
+    match /users/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && (request.auth.uid == userId || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isSignedIn() && isValidId(userId) && isValidUser(incoming()) && (
+        isAdmin() ||
+        (request.auth.uid == userId && incoming().uid == request.auth.uid && incoming().role == 'player' && (!('isVerified' in incoming()) || incoming().isVerified == false))
+      );
+      allow update: if isSignedIn() && isValidId(userId) && isValidUser(incoming()) && (
+        isAdmin() ||
+        (
+          request.auth.uid == userId &&
+          incoming().uid == existing().uid &&
+          incoming().role == existing().role &&
+          (!('isVerified' in incoming()) || incoming().isVerified == existing().isVerified)
+        )
+      );
+      allow delete: if isAdmin();
+    }
+
+    // Tournaments (Publicly readable for spectators)
+    match /tournaments/{tournamentId} {
+      allow get: if isValidId(tournamentId);
+      allow list: if true;
+      allow create: if isSignedIn() && isValidId(tournamentId) && isValidTournament(incoming()) && (
+        isAdmin() ||
+        incoming().organiserId == request.auth.uid
+      );
+      allow update: if isSignedIn() && isValidId(tournamentId) && resource != null && isValidTournament(incoming()) && (
+        isAdmin() ||
+        (isOrganiser() && incoming().organiserId == existing().organiserId) ||
+        (existing().organiserId == request.auth.uid && incoming().organiserId == existing().organiserId)
+      );
+      allow delete: if isSignedIn() && isValidId(tournamentId) && resource != null && (
+        isOrganiserOrAdmin() ||
+        existing().organiserId == request.auth.uid
+      );
+
+      // Registrations subcollection
+      match /registrations/{registrationId} {
+        allow get, list: if true;
+        allow create: if isSignedIn() && isValidId(tournamentId) && isValidId(registrationId) && isValidRegistration(incoming()) && (
+          isOrganiserOrAdmin() ||
+          incoming().playerId == request.auth.uid ||
+          get(/databases/$(database)/documents/tournaments/$(tournamentId)).data.organiserId == request.auth.uid
+        );
+        allow update: if isSignedIn() && isValidId(tournamentId) && isValidId(registrationId) && resource != null && isValidRegistration(incoming()) && (
+          isOrganiserOrAdmin() ||
+          get(/databases/$(database)/documents/tournaments/$(tournamentId)).data.organiserId == request.auth.uid
+        );
+        allow delete: if isSignedIn() && isValidId(tournamentId) && isValidId(registrationId) && resource != null && (
+          isOrganiserOrAdmin() ||
+          existing().playerId == request.auth.uid ||
+          (
+            exists(/databases/$(database)/documents/tournaments/$(tournamentId)) &&
+            get(/databases/$(database)/documents/tournaments/$(tournamentId)).data.organiserId == request.auth.uid
+          )
+        );
+      }
+    }
+
+    // Matches (Public live scores)
+    match /matches/{matchId} {
+      allow get: if isValidId(matchId);
+      allow list: if true;
+      allow create: if isSignedIn() && isValidId(matchId) && isValidMatch(incoming());
+      allow update: if isSignedIn() && isValidId(matchId) && resource != null && isValidMatch(incoming()) &&
+        incoming().tournamentId == existing().tournamentId && (
+        isOrganiserOrAdmin() ||
+        existing().status != 'completed' ||
+        (
+          exists(/databases/$(database)/documents/tournaments/$(existing().tournamentId)) &&
+          get(/databases/$(database)/documents/tournaments/$(existing().tournamentId)).data.organiserId == request.auth.uid
+        )
+      );
+      allow delete: if isSignedIn() && isValidId(matchId) && resource != null && (
+        isOrganiserOrAdmin() ||
+        (
+          exists(/databases/$(database)/documents/tournaments/$(existing().tournamentId)) &&
+          get(/databases/$(database)/documents/tournaments/$(existing().tournamentId)).data.organiserId == request.auth.uid
+        )
+      );
+
+      // Boards subcollection
+      match /boards/{boardId} {
+        allow read: if true;
+        allow create, update: if isSignedIn() && isValidId(matchId) && isValidId(boardId);
+        allow delete: if isOrganiserOrAdmin();
+      }
+    }
+
+    // Rulebooks
+    match /rulebooks/{rulebookId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // Rankings (Publicly readable; players can update their own availability, admins manage full records)
+    match /rankings/{rankingId} {
+      allow read: if true;
+      allow create: if isSignedIn() && isValidId(rankingId) && !exists(/databases/$(database)/documents/rankings/$(rankingId));
+      allow update: if isSignedIn() && isValidId(rankingId) && (
+        isAdmin() ||
+        (resource.data.playerId == request.auth.uid && incoming().playerId == existing().playerId)
+      );
+      allow delete: if isAdmin();
+    }
+
+    // Disputes
+    match /disputes/{disputeId} {
+      allow get: if isSignedIn() && isValidId(disputeId) && (isAdmin() || existing().reportedBy == request.auth.uid);
+      allow list: if isSignedIn() && (isAdmin() || resource.data.reportedBy == request.auth.uid);
+      allow create: if isSignedIn() && isValidId(disputeId) && isValidDispute(incoming()) && incoming().reportedBy == request.auth.uid && incoming().status == 'pending';
+      allow update: if isSignedIn() && isValidId(disputeId) && isValidDispute(incoming()) && (
+        isAdmin() ||
+        (existing().reportedBy == request.auth.uid && existing().status == 'pending' && incoming().status == 'pending')
+      );
+      allow delete: if isAdmin();
+    }
+
+    // Notifications (Personal + public broadcast tournament draw notices)
+    match /notifications/{notificationId} {
+      allow get: if isValidId(notificationId) && (
+        resource.data.userId == 'all' ||
+        (isSignedIn() && (resource.data.userId == request.auth.uid || isAdmin()))
+      );
+      allow list: if resource.data.userId == 'all' || (isSignedIn() && (resource.data.userId == request.auth.uid || isAdmin()));
+      allow create: if isSignedIn() && isValidId(notificationId) && isValidNotification(incoming()) && (
+        isOrganiserOrAdmin() ||
+        incoming().userId == request.auth.uid ||
+        (
+          'link' in incoming() &&
+          incoming().link is string &&
+          incoming().link.size() > 0 &&
+          exists(/databases/$(database)/documents/tournaments/$(incoming().link)) &&
+          get(/databases/$(database)/documents/tournaments/$(incoming().link)).data.organiserId == request.auth.uid
+        )
+      );
+      allow update: if isSignedIn() && isValidId(notificationId) && isValidNotification(incoming()) && (
+        isAdmin() ||
+        (existing().userId == request.auth.uid && incoming().userId == existing().userId)
+      );
+      allow delete: if isSignedIn() && isValidId(notificationId) && (
+        isAdmin() ||
+        existing().userId == request.auth.uid
+      );
+    }
+
+    // Public Umpire Directory & Daily Fees (PII-isolated from /users)
+    match /umpireProfiles/{umpireId} {
+      allow get: if isValidId(umpireId);
+      allow list: if true;
+      allow create, update: if isSignedIn() && isValidId(umpireId) && isValidUmpireProfile(incoming()) && (
+        isAdmin() ||
+        (request.auth.uid == umpireId && incoming().id == request.auth.uid)
+      );
+      allow delete: if isAdmin();
+    }
+
+    // Umpire Ratings & Reviews (Publicly readable, authored by authenticated users)
+    match /umpireReviews/{reviewId} {
+      allow get: if isValidId(reviewId);
+      allow list: if true;
+      allow create: if isSignedIn() && isValidId(reviewId) && isValidUmpireReview(incoming()) && (
+        isAdmin() ||
+        incoming().reviewerId == request.auth.uid
+      );
+      allow update: if isSignedIn() && isValidId(reviewId) && resource != null && isValidUmpireReview(incoming()) && (
+        isAdmin() ||
+        (existing().reviewerId == request.auth.uid && incoming().reviewerId == existing().reviewerId && incoming().umpireId == existing().umpireId)
+      );
+      allow delete: if isSignedIn() && isValidId(reviewId) && resource != null && (
+        isAdmin() ||
+        existing().reviewerId == request.auth.uid
+      );
+    }
+  }
+}
